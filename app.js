@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (selector) => document.querySelector(selector);
-  const state = { platform: 'instagram', names: [], timedNames: [], toastTimer: 0, timeFilter: false };
+  const state = { platform: 'instagram', names: [], timedNames: [], toastTimer: 0, timeFilter: true };
   const platformLabels = { instagram: 'Instagram', tiktok: 'TikTok', other: 'القائمة العامة' };
   const instructions = {
     instagram: ['افتح Instagram ثم مركز الحسابات.', 'اختر معلوماتك وأذوناتك ← تنزيل معلوماتك.', 'نزّل قائمة المتابعين أو الذين تتابعهم بصيغة JSON أو HTML، ثم اختر الملف هنا.'],
@@ -90,7 +90,7 @@
   }
   function extractNamesFromText(text) {
     const found = [];
-    const urlParts = text.match(/(?:https?:\/\/|www\.)[^\s"'<>]+/g) || [];
+    const urlParts = text.match(/(?:https?:\/\/|www\.)[^\s"'<>|]+/g) || [];
     for (const url of urlParts) { const urlName = cleanCandidate(url); if (urlName) found.push(urlName); }
     const atNames = text.match(/@[A-Za-z0-9._]{1,30}/g) || [];
     for (const candidate of atNames) { const name = cleanCandidate(candidate); if (name) found.push(name); }
@@ -105,6 +105,17 @@
       doc.querySelectorAll('a[href]').forEach(anchor => { const name = cleanCandidate(anchor.getAttribute('href')); if (name) found.push(name); });
     }
     return found;
+  }
+  function looksLikePostLink(value) {
+    const links = String(value).match(/https?:\/\/[^\s"'<>]+/gi) || [];
+    return links.some(link => {
+      try {
+        const url = new URL(link);
+        const path = url.pathname.split('/').filter(Boolean);
+        return /(^|\.)instagram\.com$/i.test(url.hostname) && ['p','reel','reels','tv'].includes((path[0] || '').toLowerCase())
+          || /(^|\.)tiktok\.com$/i.test(url.hostname) && path.some(part => part.toLowerCase() === 'video');
+      } catch { return false; }
+    });
   }
   function normalizeDigits(text) {
     return String(text).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -267,13 +278,19 @@
   document.querySelectorAll('.platform').forEach(button => button.addEventListener('click', () => setPlatform(button.dataset.platform)));
   $('#timeFilter').addEventListener('change', event => {
     state.timeFilter = event.target.checked;
+    localStorage.setItem('username-tool-time-filter', state.timeFilter ? 'on' : 'off');
     $('#processButton').querySelector('span').textContent = state.timeFilter ? 'استخراج تعليقات آخر 8 ساعات' : 'تنظيف واستخراج الأسماء';
     $('#pasteInput').placeholder = state.timeFilter ? '@user · 5m ago\n@another — منذ ٣ دقائق\n@older · 7h ago' : 'مثال:\n@username\nhttps://www.instagram.com/another_name/\nthird.name';
   });
   $('#fileInput').addEventListener('change', event => importFile(event.target.files?.[0]));
   $('#processButton').addEventListener('click', () => {
-    if (state.timeFilter) updateTimedResults(extractTimedLines($('#pasteInput').value), 'النص الملصق');
-    else updateNames(extractNamesFromText($('#pasteInput').value), 'النص الملصق');
+    const text = $('#pasteInput').value;
+    if (looksLikePostLink(text)) {
+      setStatus('هذا رابط منشور، وليس قائمة تعليقات. افتح التعليقات في التطبيق الرسمي والصقها هنا مع وقت كل تعليق؛ لا يمكن جلبها من الرابط مباشرة.');
+      return;
+    }
+    if (state.timeFilter) updateTimedResults(extractTimedLines(text), 'النص الملصق');
+    else updateNames(extractNamesFromText(text), 'النص الملصق');
   });
   $('#clearInput').addEventListener('click', () => { $('#pasteInput').value = ''; setStatus('تم مسح النص.'); });
   $('#searchInput').addEventListener('input', renderResults);
@@ -296,6 +313,10 @@
     const light = document.body.classList.toggle('light'); localStorage.setItem('username-tool-theme', light ? 'light' : 'dark');
   });
   if (localStorage.getItem('username-tool-theme') === 'light') document.body.classList.add('light');
+  state.timeFilter = localStorage.getItem('username-tool-time-filter') !== 'off';
+  $('#timeFilter').checked = state.timeFilter;
+  $('#processButton').querySelector('span').textContent = state.timeFilter ? 'استخراج تعليقات آخر 8 ساعات' : 'تنظيف واستخراج الأسماء';
+  $('#pasteInput').placeholder = state.timeFilter ? '@user · 5m ago\n@another — منذ ٣ دقائق\n@older · 7h ago' : 'مثال:\n@username\nhttps://www.instagram.com/another_name/\nthird.name';
   setPlatform(state.platform);
 })();
 
