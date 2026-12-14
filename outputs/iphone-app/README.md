@@ -11,7 +11,7 @@
 
 ## إنشاء ملف iPhone
 
-يوفر GitHub Actions بناءً آليًا على macOS:
+يوفر GitHub Actions بناءً آليًا على macOS. بعد اكتمال البناء، نزّل ملف IPA مباشرة من [صفحة الإصدارات](https://github.com/kali22l/username-extractor-iphone/releases/tag/iphone-v1.0.0)، أو نزّل ZIP الأثر من صفحة تشغيل Actions:
 
 1. افتح تبويب **Actions** في المستودع ثم شغّل **Build iPhone IPA**، أو انتظر البناء الذي يبدأ بعد تحديث ملفات هذا المجلد.
 2. نزّل الأثر **CommentNames-unsigned-IPA** وفك ضغطه للحصول على ملف IPA.
