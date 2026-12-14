@@ -8,7 +8,7 @@ on:
       - ".github/workflows/build-iphone-ipa.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -51,4 +51,17 @@ jobs:
           path: outputs/iphone-app/CommentNames-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish public IPA download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="iphone-v1.0.0"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" outputs/iphone-app/CommentNames-unsigned.ipa --clobber
+          else
+            gh release create "$tag" outputs/iphone-app/CommentNames-unsigned.ipa \
+              --title "جامع اليوزرات for iPhone v1.0.0" \
+              --notes "Unsigned IPA. Sign and install with your own Apple ID using a trusted sideloading tool."
+          fi
 
