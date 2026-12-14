@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101114">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="جامع اليوزرات">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>جامع اليوزرات</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="الرئيسية"><span class="brand-mark">@</span><span>جامع اليوزرات</span></a>
+      <button id="themeButton" class="icon-button" type="button" aria-label="تبديل المظهر">◐</button>
+    </header>
+
+    <section id="home" class="hero">
+      <p class="eyebrow">مساحة خاصة على جهازك</p>
+      <h1>رتّب أسماء المستخدمين<br><span>بسهولة وأمان.</span></h1>
+      <p class="hero-copy">استورد ملف بياناتك أو الصق الأسماء، نظّفها، ثم انسخ القائمة أو نزّلها.</p>
+      <div class="privacy"><span class="lock">●</span><span>لا تطلب الأداة كلمة مرور Instagram أو TikTok. تبقى البيانات في متصفحك.</span></div>
+    </section>
+
+    <section class="panel source-panel" aria-labelledby="sourceTitle">
+      <div class="section-heading"><div><p class="eyebrow">الخطوة ١</p><h2 id="sourceTitle">اختر مصدر البيانات</h2></div></div>
+      <div class="platforms" role="group" aria-label="المنصة">
+        <button class="platform selected" type="button" data-platform="instagram" aria-pressed="true"><span class="platform-symbol insta">◎</span><span>Instagram</span></button>
+        <button class="platform" type="button" data-platform="tiktok" aria-pressed="false"><span class="platform-symbol tt">♪</span><span>TikTok</span></button>
+        <button class="platform" type="button" data-platform="other" aria-pressed="false"><span class="platform-symbol other">@</span><span>قائمة عامة</span></button>
+      </div>
+
+      <div class="import-box">
+        <div class="import-copy"><span class="file-icon">↥</span><div><strong>استيراد ملف بيانات</strong><p id="fileHint">فك ضغط التنزيل، ثم اختر ملف JSON أو HTML المناسب.</p></div></div>
+        <label class="file-button" for="fileInput">اختيار ملف</label>
+        <input id="fileInput" type="file" accept=".json,.html,.htm,.txt,.csv,application/json,text/html,text/plain,text/csv">
+      </div>
+      <details class="instructions"><summary>كيف أطلب نسخة بياناتي؟</summary>
+        <ol id="downloadInstructions"></ol>
+        <p>بعد فك ضغط الملف الذي نزّلته، اختر ملف JSON أو HTML المناسب. تعمل الأداة على الملف داخل المتصفح فقط.</p>
+      </details>
+      <div class="divider"><span>أو الصق الأسماء هنا</span></div>
+      <label class="visually-hidden" for="pasteInput">نص يحتوي على أسماء مستخدمين أو روابط</label>
+      <textarea id="pasteInput" rows="5" placeholder="مثال:\n@username\nhttps://www.instagram.com/another_name/\nthird.name" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+      <div class="input-footer"><span>ندعم الأسماء والروابط والنصوص المنسوخة.</span><button id="clearInput" class="text-button" type="button">مسح النص</button></div>
+      <button id="processButton" class="primary-button" type="button"><span>تنظيف واستخراج الأسماء</span><span aria-hidden="true">←</span></button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="results" class="panel results-panel" aria-labelledby="resultsTitle" hidden>
+      <div class="section-heading results-heading"><div><p class="eyebrow">الخطوة ٢</p><h2 id="resultsTitle">الأسماء المستخرجة</h2><p id="resultSummary" class="muted"></p></div><span id="countBadge" class="count-badge">0</span></div>
+      <div class="filter-row"><label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="ابحث في الأسماء" autocapitalize="off" autocomplete="off"></label><select id="sortSelect" aria-label="ترتيب الأسماء"><option value="source">ترتيب المصدر</option><option value="az">أبجديًا أ–ي</option><option value="za">أبجديًا ي–أ</option></select></div>
+      <div id="usernameList" class="username-list"></div>
+      <div class="result-actions"><button id="copyButton" class="primary-button" type="button"><span>نسخ الأسماء</span><span aria-hidden="true">⧉</span></button><button id="downloadButton" class="secondary-button" type="button">تنزيل TXT</button></div>
+      <button id="copyLinksButton" class="quiet-button" type="button">نسخ كروابط للملفات الشخصية</button>
+    </section>
+
+    <footer><span>أداة شخصية مستقلة</span><span>v1.0</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
