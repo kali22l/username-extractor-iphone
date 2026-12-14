@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="جامع اليوزرات">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
   <title>جامع اليوزرات</title>
 </head>
@@ -47,13 +48,15 @@
       <label class="visually-hidden" for="pasteInput">نص يحتوي على أسماء مستخدمين أو روابط</label>
       <textarea id="pasteInput" rows="5" placeholder="مثال:\n@username\nhttps://www.instagram.com/another_name/\nthird.name" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
       <div class="input-footer"><span>ندعم الأسماء والروابط والنصوص المنسوخة.</span><button id="clearInput" class="text-button" type="button">مسح النص</button></div>
+      <label class="time-filter"><input id="timeFilter" type="checkbox"><span class="time-check" aria-hidden="true">✓</span><span class="time-filter-label"><strong>فلترة التعليقات حسب وقت النشر</strong><small>آخر ٨ ساعات، والأحدث أولًا</small></span><span class="time-range">1ث — 8س</span></label>
+      <p class="time-note">ألصق التعليقات مع اسم المستخدم ووقت النشر في السطر نفسه، مثل <bdi dir="ltr">@user · 5m ago</bdi> أو <bdi dir="ltr">@user — منذ ٥ دقائق</bdi>. تُرتّب النتائج من الأحدث. التطبيق لا يجلب التعليقات تلقائيًا من رابط المنصة؛ الوقت النسبي تقريبي.</p>
       <button id="processButton" class="primary-button" type="button"><span>تنظيف واستخراج الأسماء</span><span aria-hidden="true">←</span></button>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </section>
 
     <section id="results" class="panel results-panel" aria-labelledby="resultsTitle" hidden>
       <div class="section-heading results-heading"><div><p class="eyebrow">الخطوة ٢</p><h2 id="resultsTitle">الأسماء المستخرجة</h2><p id="resultSummary" class="muted"></p></div><span id="countBadge" class="count-badge">0</span></div>
-      <div class="filter-row"><label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="ابحث في الأسماء" autocapitalize="off" autocomplete="off"></label><select id="sortSelect" aria-label="ترتيب الأسماء"><option value="source">ترتيب المصدر</option><option value="az">أبجديًا أ–ي</option><option value="za">أبجديًا ي–أ</option></select></div>
+      <div class="filter-row"><label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="ابحث في الأسماء" autocapitalize="off" autocomplete="off"></label><select id="sortSelect" aria-label="ترتيب الأسماء"><option value="source">ترتيب المصدر</option><option value="recent">الأحدث أولًا</option><option value="az">أبجديًا أ–ي</option><option value="za">أبجديًا ي–أ</option></select></div>
       <div id="usernameList" class="username-list"></div>
       <div class="result-actions"><button id="copyButton" class="primary-button" type="button"><span>نسخ الأسماء</span><span aria-hidden="true">⧉</span></button><button id="downloadButton" class="secondary-button" type="button">تنزيل TXT</button></div>
       <button id="copyLinksButton" class="quiet-button" type="button">نسخ كروابط للملفات الشخصية</button>
@@ -65,3 +68,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+
