@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (selector) => document.querySelector(selector);
-  const state = { platform: 'instagram', names: [], timedNames: [], toastTimer: 0, timeFilter: true };
+  const state = { platform: 'instagram', names: [], timedNames: [], resultsTimed: false, toastTimer: 0, timeFilter: true };
   const platformLabels = { instagram: 'Instagram', tiktok: 'TikTok', other: 'القائمة العامة' };
   const instructions = {
     instagram: ['افتح Instagram ثم مركز الحسابات.', 'اختر معلوماتك وأذوناتك ← تنزيل معلوماتك.', 'نزّل قائمة المتابعين أو الذين تتابعهم بصيغة JSON أو HTML، ثم اختر الملف هنا.'],
@@ -13,6 +13,53 @@
     window.clearTimeout(state.toastTimer); state.toastTimer = window.setTimeout(() => node.classList.remove('show'), 2200);
   }
   function setStatus(message = '') { $('#status').textContent = message; }
+  const safariScript = `(() => {
+  const host = location.hostname.toLowerCase();
+  const seen = new Set(), rows = [];
+  const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+  const valid = value => /^[A-Za-z0-9._]{1,30}$/.test(value || '');
+  const timeOf = row => {
+    const time = row.querySelector('time[datetime], time[title], [data-e2e*="comment-time"]');
+    if (!time) return null;
+    const raw = time.getAttribute('datetime') || time.getAttribute('title') || time.innerText || '';
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) return parsed;
+    const text = raw.toLowerCase();
+    if (/now|just now|الآن|للتو/.test(text)) return Date.now();
+    const relative = text.match(/(\\d+)\\s*(s|sec|m|min|h|hr|d|ث|ثانية|د|دقيقة|س|ساعة|يوم)/i);
+    if (!relative) return null;
+    const unit = relative[2].toLowerCase();
+    const multiplier = /^(s|sec|ث|ثانية)$/.test(unit) ? 1000 : /^(m|min|د|دقيقة)$/.test(unit) ? 60000 : /^(h|hr|س|ساعة)$/.test(unit) ? 3600000 : 86400000;
+    return Date.now() - Number(relative[1]) * multiplier;
+  };
+  if (/(^|\\.)instagram\\.com$/.test(host)) {
+    for (const link of document.querySelectorAll('a[href]')) {
+      const name = (link.innerText || '').trim();
+      if (!valid(name) || link.getAttribute('href') !== '/' + name + '/' || !visible(link)) continue;
+      let row = link;
+      for (let depth = 0; depth < 4 && row; depth++, row = row.parentElement) {
+        if (row.querySelector('a[href*="/c/"]')) break;
+      }
+      if (!row || !row.querySelector('a[href*="/c/"]')) continue;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); rows.push({ name, time: timeOf(row), order: rows.length }); }
+    }
+  } else if (/(^|\\.)tiktok\\.com$/.test(host)) {
+    const list = document.querySelector('[data-e2e="comment-list"]') || document.querySelector('[class*="DivCommentListContainer"]');
+    const comments = list ? list.querySelectorAll('[data-e2e^="comment-level-"]') : [];
+    for (const row of comments) {
+      if (!visible(row)) continue;
+      const link = row.querySelector('a[href^="/@"]');
+      const name = link?.getAttribute('href')?.match(/^\\/@([A-Za-z0-9._]{1,30})(?:\\/|$)/)?.[1];
+      if (!valid(name)) continue;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); rows.push({ name, time: timeOf(row), order: rows.length }); }
+    }
+  }
+  rows.sort((a, b) => a.time !== null && b.time !== null ? b.time - a.time : a.time !== null ? -1 : b.time !== null ? 1 : a.order - b.order);
+  completion(rows.map(row => '@' + row.name).join('\\n'));
+})();`;
+  $('#safariScript').value = safariScript;
   function setPlatform(platform) {
     state.platform = platform;
     document.querySelectorAll('.platform').forEach(button => {
@@ -207,12 +254,12 @@
     const query = $('#searchInput').value.trim().toLocaleLowerCase();
     const mode = $('#sortSelect').value;
     let visible = state.names.filter(name => name.toLocaleLowerCase().includes(query));
-    if (mode === 'recent' && state.timeFilter) visible = state.timedNames.filter(entry => entry.name.toLocaleLowerCase().includes(query)).map(entry => entry.name);
+    if (mode === 'recent' && state.resultsTimed) visible = state.timedNames.filter(entry => entry.name.toLocaleLowerCase().includes(query)).map(entry => entry.name);
     if (mode === 'az') visible = visible.slice().sort((a,b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
     if (mode === 'za') visible = visible.slice().sort((a,b) => b.localeCompare(a, undefined, { sensitivity: 'base' }));
     const container = $('#usernameList'); container.replaceChildren();
     $('#countBadge').textContent = String(state.names.length);
-    $('#resultSummary').textContent = `${platformLabels[state.platform]} · ${visible.length === state.names.length ? state.names.length : `${visible.length} من ${state.names.length}`} اسم${state.timeFilter ? ' · الأحدث أولًا · آخر 8 ساعات' : ''}`;
+    $('#resultSummary').textContent = `${platformLabels[state.platform]} · ${visible.length === state.names.length ? state.names.length : `${visible.length} من ${state.names.length}`} اسم${state.resultsTimed ? ' · الأحدث أولًا · آخر 8 ساعات' : ''}`;
     if (!visible.length) {
       const empty = document.createElement('div'); empty.className = 'empty-list'; empty.textContent = state.names.length ? 'لا توجد نتائج مطابقة.' : 'لم يتم العثور على أسماء صالحة.'; container.append(empty); return;
     }
@@ -227,6 +274,7 @@
   }
   function updateNames(names, label = 'النص') {
     state.names = dedupe(names);
+    state.resultsTimed = false; state.timedNames = [];
     $('#results').hidden = false;
     $('#searchInput').value = ''; $('#sortSelect').value = 'source'; renderResults();
     if (!state.names.length) setStatus(`لم أعثر على أسماء صالحة في ${label}. راجع الملف أو جرّب لصق الأسماء يدويًا.`);
@@ -234,6 +282,7 @@
   }
   function updateTimedResults(result, label) {
     state.timedNames = result.entries || [];
+    state.resultsTimed = true;
     state.names = state.timedNames.map(entry => entry.name);
     $('#results').hidden = false;
     $('#searchInput').value = ''; $('#sortSelect').value = 'recent'; renderResults();
@@ -285,12 +334,22 @@
   $('#fileInput').addEventListener('change', event => importFile(event.target.files?.[0]));
   $('#processButton').addEventListener('click', () => {
     const text = $('#pasteInput').value;
-    if (looksLikePostLink(text)) {
-      setStatus('هذا رابط منشور، وليس قائمة تعليقات. افتح التعليقات في التطبيق الرسمي والصقها هنا مع وقت كل تعليق؛ لا يمكن جلبها من الرابط مباشرة.');
-      return;
-    }
-    if (state.timeFilter) updateTimedResults(extractTimedLines(text), 'النص الملصق');
+    if (state.timeFilter && text.split(/[\r\n]+/).some(line => ageSecondsFrom(line) !== null)) updateTimedResults(extractTimedLines(text), 'النص الملصق');
     else updateNames(extractNamesFromText(text), 'النص الملصق');
+  });
+  $('#openPostButton').addEventListener('click', () => {
+    let url;
+    try { url = new URL($('#postUrlInput').value.trim()); } catch { setStatus('الصق رابط منشور صحيحًا على Instagram أو TikTok.'); return; }
+    const host = url.hostname.toLowerCase();
+    const allowed = /(^|\.)instagram\.com$/.test(host) || /(^|\.)tiktok\.com$/.test(host);
+    if (url.protocol !== 'https:' || !allowed) { setStatus('الرابط يجب أن يكون من Instagram أو TikTok ويبدأ بـ https.'); return; }
+    setPlatform(/(^|\.)tiktok\.com$/.test(host) ? 'tiktok' : 'instagram');
+    window.open(url.href, '_blank', 'noopener');
+    setStatus('افتح التعليقات في Safari، ثم شغّل اختصار استخراج الأسماء من قائمة المشاركة.');
+  });
+  $('#copyScriptButton').addEventListener('click', async () => {
+    try { await copyText(safariScript); showToast('تم نسخ نص الاختصار'); }
+    catch { showToast('تعذّر النسخ. حدّد النص وانسخه يدويًا.'); }
   });
   $('#clearInput').addEventListener('click', () => { $('#pasteInput').value = ''; setStatus('تم مسح النص.'); });
   $('#searchInput').addEventListener('input', renderResults);
