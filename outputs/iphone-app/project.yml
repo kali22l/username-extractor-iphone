@@ -1,0 +1,25 @@
+name: CommentNames
+options:
+  bundleIdPrefix: com.kali22l
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  CommentNames:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kali22l.commentnames
+        PRODUCT_NAME: CommentNames
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: جامع اليوزرات
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+    scheme:
+      testTargets: []
+
