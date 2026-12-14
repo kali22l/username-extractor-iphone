@@ -28,8 +28,13 @@
   function decodeEntities(text) {
     const node = document.createElement('textarea'); node.innerHTML = text; return node.value;
   }
+  function cleanHandle(raw) {
+    const value = String(raw ?? '').trim().replace(/^@/, '').replace(/[\u200e\u200f]/g, '');
+    const pattern = state.platform === 'tiktok' ? /^[A-Za-z0-9._]{2,24}$/ : /^[A-Za-z0-9._]{1,30}$/;
+    return pattern.test(value) ? value : null;
+  }
   function cleanCandidate(raw) {
-    let value = decodeEntities(String(raw ?? '').trim()).replace(/^['"`]+|['"`,;\s]+$/g, '');
+    let value = decodeEntities(String(raw ?? '').trim()).replace(/^['"`]+|['"`,;\s|]+$/g, '');
     if (!value) return null;
     try {
       const maybeUrl = value.startsWith('//') ? `https:${value}` : value;
@@ -127,15 +132,16 @@
   }
   function usernameFrom(value) {
     const text = String(value ?? '').trim();
-    const url = text.match(/(?:https?:\/\/|www\.)[^\s"'<>]+/i)?.[0];
-    const handle = text.match(/@([A-Za-z0-9._]{1,30})/)?.[1];
-    return cleanCandidate(url || (handle ? `@${handle}` : ''));
+    const url = text.match(/(?:https?:\/\/|www\.)[^\s"'<>|]+/i)?.[0];
+    if (url) { const result = cleanCandidate(url); if (result) return result; }
+    for (const handle of text.match(/@[A-Za-z0-9._]{1,30}/g) || []) { const result = cleanHandle(handle); if (result) return result; }
+    return null;
   }
   function extractTimedLines(text) {
     const result = { entries: [], missingTime: 0, outsideRange: 0, unreadable: 0 };
     for (const line of String(text).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean)) {
       const age = ageSecondsFrom(line);
-      const name = usernameFrom(line.replace(/(?:منذ\s*)?\d+(?:\.\d+)?\s*(?:seconds?|secs?|sec|s|ثواني|ثانية|ث|minutes?|mins?|min|m|دقائق|دقيقة|د|hours?|hrs?|hr|h|ساعات|ساعة|س|days?|d|أيام|ايام|يوم)/ig, '')) || usernameFrom(line);
+      const name = usernameFrom(line);
       if (!name) { result.unreadable += 1; continue; }
       if (age === null) { result.missingTime += 1; continue; }
       if (age < 1 || age > 28800) { result.outsideRange += 1; continue; }
